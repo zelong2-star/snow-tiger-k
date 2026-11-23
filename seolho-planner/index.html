@@ -219,6 +219,15 @@ h2{font-size:17px;font-weight:700;margin:0 0 10px}
 .cardB .nm{font-size:18.5px;color:var(--muted)}
 .tmbig{font-size:60px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .tsub{font-size:15px;color:var(--muted)}
+.cardB .tsub{width:100%}
+.tlb{font-size:13px;text-align:center;margin-bottom:6px}
+.tsb{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px;width:100%}
+.tsb .n{color:var(--muted)}.tsb .t{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.tbar{height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden;display:flex}
+.tbar i{display:block;height:100%}.tbar .a{background:var(--red)}.tbar .b{background:var(--navy)}
+.ttot{display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:8px;margin-top:8px;font-size:14px;color:var(--muted)}
+.ttot b{color:var(--ink);font-variant-numeric:tabular-nums}
+
 .cardB .bs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:6px}
 .bB{height:58px;border-radius:14px;font:inherit;font-weight:700;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--chip-bg,#E1E8F5);color:var(--ink);border:0;cursor:pointer}
 .bB.p{background:var(--navy);color:var(--on-navy)}
@@ -964,12 +973,16 @@ function tmEnd(){if(S.timer){tmCommit();var t0=S.timer;S.tmCarry=(t0.mode==='stu
 function tmStop(){tmEnd()}
 function tmStOf(k){var st=Object.assign({},(S.meta[k]||{}).st||{}),t=S.timer;if(t&&t.k===k&&t.mode==='study')st[t.n]=(st[t.n]||0)+Math.min(7200,tmRun());return st}
 function tmDayTotal(k){var t=0,st=(S.meta[k]||{}).st||{};Object.keys(st).forEach(function(n){t+=st[n]||0});return t+(S.timer&&S.timer.k===k&&S.timer.mode==='study'?Math.min(7200,tmRun()):0)}
-function tmSub(){var t=S.timer;if(!t)return '';return '오늘 전체 '+tmMin(tmDayTotal(t.k))}
+function tmAll(){var a=0,m=S.meta||{};Object.keys(m).forEach(function(k){var st=(m[k]||{}).st;if(st&&typeof st==='object')Object.keys(st).forEach(function(n){a+=st[n]||0})});var tt=S.timer;if(tt&&tt.mode==='study')a+=Math.min(7200,tmRun());return a}
+function tmMe(){var t=S.timer;return t?(tmStOf(t.k)[t.n]||0):0}
+/* 패널 아래 줄: 이 과목 / 오늘 전체 막대(빨강=지금 과목) / 누적(전체 기간) */
+function tmSub(extra){var t=S.timer;if(!t)return '';var me=tmMe(),all=tmDayTotal(t.k),pc=all>0?Math.min(100,Math.round(me/all*100)):100;
+  return '<div class="tlb">이 과목 순공'+(extra?' · '+extra:'')+'</div><div class="tsb"><span class="n">오늘</span><div class="tbar"><i class="a" style="width:'+pc+'%"></i><i class="b" style="width:'+(100-pc)+'%"></i></div><span class="t">'+tmMin(all)+'</span></div><div class="ttot"><span>누적(전체 기간)</span><b>'+tmMin(tmAll())+'</b></div>'}
 function tmView(){
   var t=S.timer;if(!t)return null;var f=S.tmFocus*60,b=S.tmBreak*60,m=t.mode;
-  if(m==='study')return {st:'⚾ 경기 중',cl:'run',big:tmFmt(tmStreak()),sub:tmSub()};
-  if(m==='pause')return {st:'❚❚ 일시정지',cl:'pz',big:tmFmt(t.ss||0),sub:'다시 시작을 누르면 이어서 재요'};
-  if(m==='due')return {st:'🍎 쉬는 시간이에요',cl:'br',big:tmFmt(t.ss||0),sub:S.tmFocus+'분 공부했어요. '+S.tmBreak+'분 쉬어요'};
+  if(m==='study')return {st:'⚾ 경기 중',cl:'run',big:tmFmt(tmMe()),sub:tmSub()};
+  if(m==='pause')return {st:'❚❚ 일시정지',cl:'pz',big:tmFmt(tmMe()),sub:tmSub('다시 시작을 누르면 이어서 재요')};
+  if(m==='due')return {st:'🍎 쉬는 시간이에요',cl:'br',big:tmFmt(tmMe()),sub:tmSub(S.tmFocus+'분 공부했어요')};
   if(m==='break')return {st:'☕ 휴식 중',cl:'br',big:tmFmt(Math.max(0,b-(Date.now()-t.bs)/1000)),sub:'휴식 시간은 순공에 안 들어가요 · 🎮 아래 ‘휴식’ 메뉴의 놀이터에서 놀 수 있어요'};
   return {st:'💪 휴식 끝',cl:'run',big:'00:00',sub:'다시 시작을 눌러요'};
 }
@@ -978,7 +991,7 @@ function tmTick(){
   if(t.mode==='study'&&tmStreak()>=f){tmCommit(Math.max(0,f-(t.ss||0)));t.mode='due';tmSave();fx('bell');S.toast='🔔 '+S.tmFocus+'분 공부 끝! '+S.tmBreak+'분 쉬어요';clearTimeout(toastT);toastT=setTimeout(function(){S.toast='';render()},8000);ch=true}
   else if(t.mode==='break'&&(Date.now()-t.bs)/1000>=b){t.mode='bdone';tmSave();fx('bell2');S.toast='💪 휴식 끝! 다시 시작해요';clearTimeout(toastT);toastT=setTimeout(function(){S.toast='';render()},8000);ch=true}
   if(ch){render();return}
-  var v=tmView(),a=document.getElementById('tmbig'),s=document.getElementById('tmsub');if(a&&v){a.textContent=v.big;if(s)s.textContent=v.sub}
+  var v=tmView(),a=document.getElementById('tmbig'),s=document.getElementById('tmsub');if(a&&v){a.textContent=v.big;if(s&&s.innerHTML!==v.sub)s.innerHTML=v.sub}
   document.querySelectorAll('.tmb.on .tv').forEach(function(x){x.textContent=tmFmt(tmStreak())});
   var d=document.getElementById('tmday');if(d)d.textContent=tmMin(tmDayTotal(d.dataset.k));
 }
@@ -2288,9 +2301,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-11-21',ver:261};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-11-21',ver:262};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.62','타이머 패널: 큰 숫자는 지금 과목의 순공시간, 아래에 오늘 전체(과목별 비중 막대)와 누적 순공시간을 같이 보여줘요.'],
   ['v2.61','📸 얼굴 인증 출석(설치한 앱 전용): 부모님이 설호 얼굴을 등록하면 오늘 탭에서 얼굴로 출석해요. 얼굴 정보·사진은 이 기기에만 저장돼요.'],
   ['v2.60','공부 끝 알람을 학교 종소리 2소절(딩동댕동 댕동딩동)로 늘렸어요.'],
   ['v2.59','공부 완료한 항목도 ‘완료 N개’ 줄 아래 ⏱ 버튼으로 타이머를 다시 켜서 시간을 더할 수 있어요 (틀린 문제 풀이 시간 등).'],
