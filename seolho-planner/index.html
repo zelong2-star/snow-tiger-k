@@ -1021,7 +1021,7 @@ function prefsLoad(){
     var j=JSON.parse(localStorage.getItem('seolho-prefs')||'null');
     if(j){
       if(typeof j.sound==='boolean')S.sound=j.sound;
-      if(+j.tf>=5&&+j.tf<=120)S.tmFocus=+j.tf;if(+j.tb>=1&&+j.tb<=60)S.tmBreak=+j.tb;
+      if(+j.tf>=1&&+j.tf<=120)S.tmFocus=+j.tf;if(+j.tb>=1&&+j.tb<=60)S.tmBreak=+j.tb;
       if(typeof j.vol==='number')S.vol=Math.min(1,Math.max(0,j.vol));
       if(['park','arcade','giants'].indexOf(j.theme)>=0)S.theme=j.theme;
       if(j.skin==='giants'||j.skin==='basic'||j.skin==='kk'||j.skin==='bs')S.skin=j.skin;
@@ -2301,9 +2301,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-11-21',ver:262};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-11-21',ver:263};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.63','설정 > 순공 타이머에 ‘알림 테스트’(종소리 바로 듣기, 15초 뒤 울리기)와 공부 1분(테스트용) 선택을 넣었어요.'],
   ['v2.62','타이머 패널: 큰 숫자는 지금 과목의 순공시간, 아래에 오늘 전체(과목별 비중 막대)와 누적 순공시간을 같이 보여줘요.'],
   ['v2.61','📸 얼굴 인증 출석(설치한 앱 전용): 부모님이 설호 얼굴을 등록하면 오늘 탭에서 얼굴로 출석해요. 얼굴 정보·사진은 이 기기에만 저장돼요.'],
   ['v2.60','공부 끝 알람을 학교 종소리 2소절(딩동댕동 댕동딩동)로 늘렸어요.'],
@@ -2476,8 +2477,11 @@ function renderSet(c){
    '<div class="lbl" style="margin-top:12px">미리듣기 (고른 테마로 들려요)</div><div class="brow" style="margin-top:6px">'+pv+'</div></div>'+
    '<div class="card"><h2>진동</h2>'+sw('phap','진동 반응','체크할 때 짧게, 홈런일 때 길게 울려요'+(canVib?'':' (이 기기는 진동을 지원하지 않아요. 아이패드·아이폰은 진동이 없어요)'),S.haptic)+'</div>'+
    '<div class="card"><h2>순공 타이머</h2><p class="lbl" style="margin:0 0 8px">공부 시간이 지나면 소리와 함께 쉬는 시간을 알려줘요. 이 기기에만 저장돼요.</p>'+
-   '<div class="kv" style="border-top:0"><span>공부</span><select id="tmf" style="width:auto">'+[20,25,30,40,50,60].map(function(n){return '<option value="'+n+'"'+(S.tmFocus===n?' selected':'')+'>'+n+'분</option>'}).join('')+'</select></div>'+
+   '<div class="kv" style="border-top:0"><span>공부</span><select id="tmf" style="width:auto">'+[1,20,25,30,40,50,60].map(function(n){return '<option value="'+n+'"'+(S.tmFocus===n?' selected':'')+'>'+n+'분'+(n===1?' (테스트용)':'')+'</option>'}).join('')+'</select></div>'+
    '<div class="kv"><span>휴식</span><select id="tmbk" style="width:auto">'+[5,10,15,20].map(function(n){return '<option value="'+n+'"'+(S.tmBreak===n?' selected':'')+'>'+n+'분</option>'}).join('')+'</select></div>'+
+   (S.tmFocus<20?'<div class="warn">⚠ 공부 시간이 '+S.tmFocus+'분(테스트용)이에요. 확인이 끝나면 40분으로 돌려 주세요.</div>':'')+
+   '<div class="lbl" style="margin-top:12px">🔔 알림 테스트</div><div class="brow" style="margin-top:6px"><button type="button" class="btn2" data-act="ftbell" style="margin:0">🔔 종소리 지금 들어보기</button><button type="button" class="btn2" data-act="ftwait" style="margin:0">⏳ 15초 뒤 울리기</button></div><div id="ftst" class="lbl" style="margin-top:8px" role="status">'+(S.sound?'':'⚠ 지금 앱 소리가 꺼져 있어요. 오늘 탭 위쪽 스피커 버튼을 눌러 켜 주세요.')+'</div>'+
+   '<div class="lbl" style="margin-top:6px">실제처럼 해 보려면 위 ‘공부’를 1분(테스트용)으로 바꾸고 오늘 탭에서 ⏱를 눌러 보세요.</div>'+
    '<div class="how" style="margin-top:8px"><b>사용법</b> 오늘 탭에서 ⏱를 누르면 시작해요. 정지는 잠깐 멈춤, 다시 시작은 이어서, 완료는 끝내고 저장이에요. 항목을 체크하면 자동으로 완료돼요.</div></div>'+
    '</div><div>'+
    '<div class="card"><h2>📸 얼굴 인증 출석</h2>'+faSetHtml()+'</div>'+
@@ -3578,7 +3582,23 @@ function faBtn(a){
     else if(FA.after==='clr'){var at=faAtt();Object.keys(at).forEach(function(k){delete at[k].p});faAttSave(at);faStop();fx('un');render()}
   }
 }
+/* ===== 알림 테스트 (설정 > 순공 타이머): 태블릿에서 소리·화면 꺼짐 동작을 직접 확인 ===== */
+var FT=null;
+function ftMsg(t,c){var el=$('ftst');if(el){el.textContent=t;el.style.color=c==='ok'?'var(--green)':c==='no'?'var(--red)':''}}
+function ftSnd(){return S.sound?'':' ⚠ 지금 앱 소리가 꺼져 있어요. 오늘 탭 위쪽 스피커 버튼을 눌러 켜 주세요.'}
+function ftFire(){
+  var el=Math.round((Date.now()-FT.t0)/1000),late=el-FT.sec;FT=null;fx('bell');
+  ftMsg('🔔 울렸어요! ('+el+'초 뒤)'+(late>3?' 화면이 꺼져 있거나 앱이 가려져 있던 동안엔 소리를 못 내서, 돌아온 지금 울렸어요. 실제 타이머도 이렇게 동작해요.':' 소리가 들렸다면 정상이에요.')+ftSnd(),S.sound?'ok':'no');
+}
+setInterval(function(){if(FT&&!document.hidden&&Date.now()>=FT.t0+FT.sec*1000)ftFire()},500);
+function ftAct(a){
+  try{ac()}catch(e){}
+  if(a==='ftbell'){fx('bell');ftMsg('🔔 종소리를 울렸어요. 안 들리면 태블릿 볼륨과 앱 스피커 버튼을 확인해 주세요.'+ftSnd(),S.sound?'':'no');return true}
+  if(a==='ftwait'){FT={t0:Date.now(),sec:15};ftMsg('⏳ 15초 뒤에 울려요. 화면을 꺼도 되고 다른 앱으로 가도 돼요. 돌아와서 확인해 주세요.');return true}
+  return false;
+}
 function faAct(a){
+  if(a==='ftbell'||a==='ftwait')return ftAct(a);
   if(a==='faopen'){if(!FA.ok||!faFace())return true;FA.mode='in';faCamScr();return true}
   if(a==='faenroll'||a==='fadel'||a==='faclr'){if(!FA.ok)return true;FA.after=a==='faenroll'?'enroll':a==='fadel'?'del':'clr';faPinScr();return true}
   return false;
