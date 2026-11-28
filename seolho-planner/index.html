@@ -2301,9 +2301,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-11-21',ver:263};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-11-21',ver:264};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.64','포인트 ‘기록하기’가 저장되지 않던 문제를 고쳤어요. (이미 기록이 있을 때 새 기록이 안 들어가던 오류)'],
   ['v2.63','설정 > 순공 타이머에 ‘알림 테스트’(종소리 바로 듣기, 15초 뒤 울리기)와 공부 1분(테스트용) 선택을 넣었어요.'],
   ['v2.62','타이머 패널: 큰 숫자는 지금 과목의 순공시간, 아래에 오늘 전체(과목별 비중 막대)와 누적 순공시간을 같이 보여줘요.'],
   ['v2.61','📸 얼굴 인증 출석(설치한 앱 전용): 부모님이 설호 얼굴을 등록하면 오늘 탭에서 얼굴로 출석해요. 얼굴 정보·사진은 이 기기에만 저장돼요.'],
@@ -3309,7 +3310,8 @@ function wrDetHtml(){
   h+='</div></div>';h+=wrSolHtml(x);return h+'</div>'}
 
 /* ===== 포인트: 문제집 완료 적립(가격의 10%) · 사용 · 잔액 ===== */
-function ptGet(){if(!S.pts||!Array.isArray(S.pts.l))S.pts={l:[]};return S.pts.l}
+function ptCopy(l){return l.map(function(r){return Object.assign({},r)})}
+function ptGet(){if(!S.pts||!Array.isArray(S.pts.l))S.pts={l:[]};else if(Object.isFrozen(S.pts.l))S.pts={l:ptCopy(S.pts.l)};return S.pts.l}
 function ptSave(){saveLocal();if(DB)DB.doc('settings/points').set({l:ptGet()}).catch(function(){S.store='error';renderSync()})}
 function ptBal(){var t=0;ptGet().forEach(function(x){t+=x.a||0});return t}
 function ptFmt(n){return (n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR')}
@@ -3633,7 +3635,7 @@ if(vwScroll>0)[0,250,700,1500].forEach(function(ms){setTimeout(vwApply,ms)});
     if(s.exists){var x=s.data()||{};['goal','reward','pin','tiers'].forEach(function(k){if(x[k]!==undefined)S.settings[k]=x[k]});saveLocal();render()}
   },function(){});
   DB.doc('settings/points').onSnapshot(function(s){
-    if(s.exists){var x=s.data();if(x&&Array.isArray(x.l)){S.pts={l:x.l};saveLocal();if(S.tab==='pts')render()}}
+    if(s.exists){var x=s.data();if(x&&Array.isArray(x.l)){S.pts={l:ptCopy(x.l)};saveLocal();if(S.tab==='pts')render()}}
   },function(){});
   DB.doc('settings/play').onSnapshot(function(s){
     if(s.exists){var x=s.data();if(x&&typeof x==='object'){S.play=x;saveLocal();if(S.tab==='play'&&!(S.pv==='game'&&S.g&&S.g.live)&&!(S.pv==='quiz'&&S.q&&!S.q.end))render();else if(S.tab!=='play')render()}}
