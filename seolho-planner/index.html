@@ -2207,7 +2207,7 @@ function renderLog(c){
   var bk='<div class="card"><h2>백업 · 복원</h2><p class="lbl" style="margin:0">아래 글자를 복사해서 메모장이나 문자에 보관해 두세요. 확인 번호는 들어 있지 않아요.</p>'+
     '<textarea id="bkout" readonly>'+esc(exp)+'</textarea><div class="brow" style="margin-top:6px"><button type="button" class="btn2" data-act="bkcopy">복사하기</button></div>'+
     '<h3 style="margin:14px 0 4px;font-size:15px">백업 파일 (자동)</h3><p class="lbl" style="margin:0">'+(bkAuto()?'설치한 앱에서는 하루에 한 번, 앱을 열 때 \u2018다운로드\u2019 폴더에 백업 파일이 자동으로 저장돼요.':'홈 화면에 설치한 앱에서는 하루에 한 번 자동으로 저장돼요. 지금은 버튼으로 저장할 수 있어요.')+' 공부 기록·포인트·출석이 들어 있고 얼굴 정보와 확인 번호는 빠져 있어요.</p>'+
-    '<p class="lbl" style="margin:4px 0 0">마지막 백업: '+esc(bkLast()||'아직 없어요')+'</p>'+
+    '<p class="lbl" style="margin:4px 0 0">마지막 백업: '+esc(bkLast()||'아직 없어요')+'</p><p class="lbl" style="margin:2px 0 0">'+esc(persistTxt())+'</p>'+
     '<div class="brow" style="margin-top:6px"><button type="button" class="btn2" data-act="bksave">지금 백업 파일 저장</button><label class="btn2" for="bkfile" style="cursor:pointer;display:inline-flex;align-items:center">백업 파일로 복원</label><input id="bkfile" type="file" accept=".json,application/json" hidden></div>'+
     '<label class="fl" for="bkin">복원하기 (보관해 둔 글자를 붙여 넣기)</label><textarea id="bkin" placeholder="여기에 붙여 넣어요"></textarea><div class="brow" style="margin-top:6px"><button type="button" class="btn2" data-act="bkload">복원하기</button></div>'+
     '<p id="bkmsg" class="'+(S.bkmsg?(S.bkmsg.ok?'ok':'err'):'ok')+'"'+(S.bkmsg?'':' hidden')+'>'+(S.bkmsg?esc(S.bkmsg.t):'')+'</p></div>';
@@ -2317,9 +2317,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:274};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:275};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.75','브라우저가 저장공간이 모자랄 때 앱 기록을 자동으로 지우지 않도록 보관을 요청해요. (기록 탭 > 백업·복원에서 상태 확인)'],
   ['v2.74','가족 링크에서 입력한 시간표(타이머·2루타 표시 포함)를 설치형 앱의 기본 시간표로 넣었어요.'],
   ['v2.73','시간표가 기본값으로 돌아가 사라진 ⏱ 타이머 버튼을 공부 항목에 다시 켰어요. (항목을 길게 눌러 고르는 ‘⏱ 타이머’로 항목별로 끌 수 있어요)'],
   ['v2.72','LG 트윈스 라클란웰스(No.029) 카드를 도감에 추가했어요.'],
@@ -3708,6 +3709,19 @@ function bkRestoreFile(f){
   fr.readAsText(f);
 }
 setTimeout(bkAutoRun,4000);
+/* 저장소 영구 보관 요청: 브라우저가 공간이 모자라도 이 앱의 기록을 자동으로 지우지 않게 부탁한다 */
+var PERSIST={s:''};
+function persistAsk(){
+  try{
+    if(!(navigator.storage&&navigator.storage.persist)){PERSIST.s='unsupported';return}
+    navigator.storage.persisted().then(function(on){
+      if(on){PERSIST.s='on';try{localStorage.setItem('seolho-persist','on')}catch(e){}return}
+      return navigator.storage.persist().then(function(ok){PERSIST.s=ok?'on':'denied';try{localStorage.setItem('seolho-persist',PERSIST.s)}catch(e){}if(S.tab==='log')render()})
+    }).catch(function(){PERSIST.s='denied'})
+  }catch(e){}
+}
+function persistTxt(){var v=PERSIST.s;if(!v){try{v=localStorage.getItem('seolho-persist')||''}catch(e){}}return v==='on'?'자동 삭제 방지: 켜짐':v==='denied'?'자동 삭제 방지: 브라우저가 허락하지 않았어요 (백업 파일을 꼭 챙겨 두세요)':v==='unsupported'?'자동 삭제 방지: 이 브라우저는 지원하지 않아요':'자동 삭제 방지: 확인 중'}
+setTimeout(persistAsk,2500);
 window.addEventListener('pagehide',viewSave);
 function vwApply(){if(vwScroll>0&&!vwUser)main.scrollTop=vwScroll}
 render();
