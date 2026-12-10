@@ -763,7 +763,18 @@ function applySched(x){
   if(Array.isArray(x.so)){var so=x.so.filter(function(v){return typeof v==='string'&&v.trim()&&v!=='기타'}).map(function(v){return v.slice(0,8)});if(so.length)SUBJ_ORDER=so.slice(0,20)}
   if(Array.isArray(x.g)&&x.g.length===4)x.g.forEach(function(v,i){if(typeof v==='string'&&v.trim())GROUPS[i]=v.slice(0,10)});
   if(x.t&&typeof x.t==='object')SLOTS.forEach(function(sl){var v=x.t[sl.id];if(typeof v==='string'&&v.trim())sl.t=v.slice(0,8)});
+  tmFixRun();
 }
+
+/* ===== 타이머 켜기 복구 (v2.73): 시간표가 기본값으로 돌아가 ⏱ 표시가 빠진 경우 한 번만 전 항목에 다시 켠다 ===== */
+var TMFIX_OFF={'스트레칭':1,'신문':1,'매거진':1,'SH PROJECT':1,'독서/운동':1,'독서/스케치':1},TMFIX={p:false};
+function tmFixRun(){
+  try{if(localStorage.getItem('seolho-tmfix')==='1')return}catch(e){return}
+  var any=false;
+  DAYS.forEach(function(d){var x=d.x||(d.x={});SLOTS.forEach(function(sl){var n=d.s[sl.id];if(n&&!TMFIX_OFF[n]&&!((x[sl.id]||0)&4)){x[sl.id]=(x[sl.id]||0)|4;any=true}})});
+  TMFIX.p=true;return any
+}
+setTimeout(function(){if(!TMFIX.p)return;try{saveSched();localStorage.setItem('seolho-tmfix','1')}catch(e){}if(typeof render==='function')render()},6000);
 function loadLocal(){
   try{var j=JSON.parse(localStorage.getItem(LS)||'null');
     if(j){S.checks=j.checks||{};if(j.settings)Object.keys(j.settings).forEach(function(k){S.settings[k]=j.settings[k]});if(j.sched)applySched(j.sched);if(j.profile)applyProfile(j.profile);if(j.meta&&typeof j.meta==='object')S.meta=j.meta;if(j.play&&typeof j.play==='object')S.play=j.play;if(j.pts&&Array.isArray(j.pts.l))S.pts=j.pts}}catch(e){}
@@ -2306,9 +2317,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-08',ver:272};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:273};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.73','시간표가 기본값으로 돌아가 사라진 ⏱ 타이머 버튼을 공부 항목에 다시 켰어요. (항목을 길게 눌러 고르는 ‘⏱ 타이머’로 항목별로 끌 수 있어요)'],
   ['v2.72','LG 트윈스 라클란웰스(No.029) 카드를 도감에 추가했어요.'],
   ['v2.71','LG 트윈스 함덕주(No.028) 카드를 도감에 추가했어요.'],
   ['v2.70','LG 트윈스 최지명(No.027) 카드를 도감에 추가했어요.'],
