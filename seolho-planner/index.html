@@ -180,6 +180,7 @@ h2{font-size:17px;font-weight:700;margin:0 0 10px}
 .tmb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:absolute;right:10px;top:calc((100% - 8px)/2);transform:translateY(-50%);min-width:112px;height:48px;border-radius:24px;border:2px solid var(--navy);background:var(--panel);color:var(--navy);font:inherit;font-size:17px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;cursor:pointer}
 .tmb b{font-weight:700;font-size:17px;color:inherit}
 .tmchips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.tmidle{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:10px 16px;border-radius:14px;border:2px solid var(--navy);background:var(--panel);color:var(--ink);font-size:16px}.tmidle .tl{color:var(--muted)}.tmidle b{font-size:26px;font-variant-numeric:tabular-nums;margin-left:6px}.tmidle .ta{font-size:14px;color:var(--muted)}.tmidle .ta b{font-size:16px;color:var(--ink);margin-left:4px}
 .tmchip{-webkit-user-select:none;user-select:none;touch-action:manipulation;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--navy);background:var(--panel);color:var(--navy);font:inherit;font-size:15px;cursor:pointer}
 .tmchip b{font-weight:700;font-variant-numeric:tabular-nums}
 .tmchip.on{background:var(--navy);color:var(--on-navy)}
@@ -1581,6 +1582,9 @@ document.addEventListener('pointerdown',function(e){
 document.addEventListener('pointermove',function(e){if(lpT&&lpXY&&Math.abs(e.clientX-lpXY[0])+Math.abs(e.clientY-lpXY[1])>14)lpClear()});
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.tmb'))e.preventDefault()});
 document.addEventListener('click',function(e){if(lpFired&&e.target.closest&&e.target.closest('.tmb')){lpFired=false;e.stopPropagation();e.preventDefault()}},true);
+function tmIdle(k){
+  var d=tmDayTotal(k),all=tmAll();
+  return '<div class="tmidle" aria-label="순공시간"><span><span class="tl">'+(S.vo?'이날':'오늘')+' 순공</span><b>'+tmMin(d)+'</b></span><span class="ta">누적(전체 기간)<b>'+tmMin(all)+'</b></span></div>'}
 function tmPanel(){
   var t=S.timer,v=tmView();if(!t||!v)return '';
   var m=t.mode,B=function(act,ic,lb,cls,dis){return '<button type="button" class="bB'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(dis?' disabled':'')+'>'+ic+lb+'</button>'};
@@ -1657,7 +1661,7 @@ function renderToday(c){
    (S.rainAsk?'<div class="card" style="margin:0 0 12px"><div class="lbl">'+(inf.rain?'우천 취소를 해제할까요?':'급한 일로 오늘 일정을 못 하게 됐나요? 우천 취소로 처리하면 오늘은 타율·달성률·이용권 조건에서 빠져요.')+' 부모 비밀번호를 입력하세요.</div><div class="brow"><input id="rpin" type="password" inputmode="numeric" maxlength="8" placeholder="비밀번호" aria-label="부모 비밀번호" style="flex:1;min-width:120px"><button type="button" class="btn" data-act="rainok" style="margin:0">확인</button><button type="button" class="btn2" data-act="rainask" style="margin:0">닫기</button></div>'+(S.rainErr?'<div class="warn" style="margin:8px 0 0">비밀번호가 맞지 않아요.</div>':'')+'</div>':'')+
    (inf.rain?'<div class="warn" style="margin:0 0 12px">☔ 오늘은 우천 취소예요. 오늘 항목은 타율·달성률·이용권 조건에서 빠져요.</div>':'')+
    (S.toast?'<div class="win" role="status" style="margin:0 0 12px">'+esc(S.toast)+'</div>':'')+
-   '<div class="today"><div>'+(S.timer?tmPanel():'')+list+'</div><div class="side">'+(ro?'':faCard())+
+   '<div class="today"><div>'+(S.timer?tmPanel():tmIdle(c.tk))+list+'</div><div class="side">'+(ro?'':faCard())+
    '<div class="card"><div class="lbl">'+(ro?'이날의':'오늘의')+' 훈련</div><div class="big">'+n+' / '+total+'</div>'+scoreboard(its,ds)+diamondSvg(stage)+'<div class="stg">'+stageTxt+'</div><div class="lbl" style="margin-top:6px;text-align:center">'+msg+'</div></div>'+
    bat+((ro&&S.vo<0)?'<div class="card"><div class="lbl">체크를 빠뜨렸나요? 부모님 확인 번호로 이날 체크를 고칠 수 있어요.</div><div class="brow"><button type="button" class="btn2" data-act="pfix">🔒 이날 체크 고치기</button></div></div>':'')+note+
    '<div class="card"><div class="lbl">다음 할 일</div><div style="font-size:23px;font-weight:700">'+(nextI<0?'모두 완료':esc(its[nextI].n))+'</div></div>'+
@@ -2317,9 +2321,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:275};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:276};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.76','타이머를 안 켠 대기 화면 맨 위에도 ‘오늘 순공’과 ‘누적(전체 기간)’ 시간을 보여줘요.'],
   ['v2.75','브라우저가 저장공간이 모자랄 때 앱 기록을 자동으로 지우지 않도록 보관을 요청해요. (기록 탭 > 백업·복원에서 상태 확인)'],
   ['v2.74','가족 링크에서 입력한 시간표(타이머·2루타 표시 포함)를 설치형 앱의 기본 시간표로 넣었어요.'],
   ['v2.73','시간표가 기본값으로 돌아가 사라진 ⏱ 타이머 버튼을 공부 항목에 다시 켰어요. (항목을 길게 눌러 고르는 ‘⏱ 타이머’로 항목별로 끌 수 있어요)'],
