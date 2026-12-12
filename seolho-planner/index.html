@@ -864,7 +864,7 @@ function toggle(i,keepSubs){
   if(nowS.apBest>preS.apBest&&nowS.apBest>=3)recMsg.push('연속 출전 '+nowS.apBest+'경기');
   if(nowS.maxWkHR>preS.maxWkHR&&nowS.maxWkHR>=2)recMsg.push('한 주 홈런 '+nowS.maxWkHR+'개');
   if(recMsg.length){msgs.push('🏆 개인 신기록! '+recMsg.join(', '));if(!snd||snd==='ck')snd='badge'}
-  var nowB=achieved(c),nb=BADGES.filter(function(x){return nowB[x.id]&&!preB[x.id]});
+  var nowB=achieved(c),nb=badgeAll(nowS).filter(function(x){return nowB[x.id]&&!preB[x.id]&&!x.hide});
   if(nb.length){msgs.push('🎉 새 배지: '+nb.map(function(x){return x.ic+' '+x.n}).join(', '));if(!snd||snd==='ck')snd='badge'}
   if(msgs.length){S.toast=msgs.join(' · ');clearTimeout(toastT);toastT=setTimeout(function(){S.toast='';render()},6000)}
   if(cele){S.cele=cele;clearTimeout(celeT);celeT=setTimeout(function(){S.cele=null;render()},2200)}
@@ -1260,11 +1260,30 @@ var BADGES=[
   {id:'ap5',ic:'🛡️',n:'철인',d:'5경기 연속 출전',t:function(s){return s.apBest>=5}},
   {id:'hs5',ic:'🎯',n:'연속 안타',d:'5경기 연속 안타',t:function(s){return s.hsBest>=5}},
   {id:'up1',ic:'🏟️',n:'1군 승격',d:'성장 점수 300점',t:function(s){return s.xp>=300}}];
-function achieved(c){var s=seasonStats(c),o={};BADGES.forEach(function(x){o[x.id]=!!x.t(s)});return o}
+var BLAD=[
+  {k:'hr',ic:'💥',f:5,st:5,v:function(s){return s.hr},n:function(t){return '홈런 '+t+'개'},d:function(t){return '홈런 '+t+'개 달성'}},
+  {k:'gd',ic:'🙌',f:20,st:10,v:function(s){return s.gd},n:function(t){return '출장 '+t+'일'},d:function(t){return t+'일 출장했어요'}},
+  {k:'ap',ic:'🛡️',f:10,st:5,v:function(s){return s.apBest},n:function(t){return '철인 '+t+'경기'},d:function(t){return t+'경기 연속 출전'}},
+  {k:'hs',ic:'🎯',f:10,st:5,v:function(s){return s.hsBest},n:function(t){return '연속 안타 '+t},d:function(t){return t+'경기 연속 안타'}},
+  {k:'xp',ic:'🏟️',f:500,st:500,v:function(s){return s.xp},n:function(t){return '성장 '+t+'점'},d:function(t){return '성장 점수 '+t+'점'}},
+  {k:'cy',ic:'🌀',f:2,st:1,v:function(s){return s.cyc},n:function(t){return '사이클링 '+t+'번'},d:function(t){return '사이클링 히트 '+t+'번'}},
+  {k:'ok',ic:'🧢',f:6,st:3,v:function(s){return s.ok},n:function(t){return '감독 도장 '+t},d:function(t){return '감독 확인 도장 '+t+'번'}}];
+function badgeDyn(s){
+  var out=[];
+  BLAD.forEach(function(L){
+    var val=+L.v(s)||0,t=L.f,tiers=[],g=0;
+    while(t<=val&&g++<500){tiers.push(t);t+=L.st}
+    tiers.forEach(function(x,i){out.push({id:L.k+'@'+x,ic:L.ic,n:L.n(x),d:L.d(x),on:true,hide:i<tiers.length-1,t:function(){return true}})});
+    out.push({id:L.k+'@'+t,ic:L.ic,n:L.n(t),d:L.d(t),on:false,hide:false,t:function(){return false}});
+  });
+  return out;
+}
+function badgeAll(s){return BADGES.concat(badgeDyn(s))}
+function achieved(c){var s=seasonStats(c),o={};badgeAll(s).forEach(function(x){o[x.id]=!!x.t(s)});return o}
 function badgeCard(ss){
-  var n=0,cells=BADGES.map(function(x){var on=!!x.t(ss);if(on)n++;
+  var n=0,all=badgeAll(ss);all.forEach(function(x){if(x.t(ss))n++});var cells=all.filter(function(x){return !x.hide}).map(function(x){var on=!!x.t(ss);
     return '<li class="bd'+(on?' on':'')+'"><span class="ic" aria-hidden="true">'+x.ic+'</span><b>'+x.n+'</b><small>'+x.d+'</small><i class="sr">'+(on?'획득':'아직')+'</i></li>'}).join('');
-  return '<div class="card" style="margin-top:12px"><h2>도전 배지 <span class="lbl">'+n+' / '+BADGES.length+'</span></h2><ul class="bds">'+cells+'</ul></div>';
+  return '<div class="card" style="margin-top:12px"><h2>도전 배지 <span class="lbl">'+n+' / '+all.length+'</span></h2><ul class="bds">'+cells+'</ul></div>';
 }
 var LEVELS=[{n:'연습생',x:0},{n:'2군',x:100},{n:'1군',x:300},{n:'주전',x:600},{n:'올스타',x:1000},{n:'레전드',x:1600}];
 function levelOf(xp){
@@ -2343,9 +2362,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:278};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:279};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.79','도전 배지가 기록을 따라 계속 자동으로 생겨요. 홈런·출장·연속 출전·연속 안타·성장 점수·사이클링·감독 도장은 다음 단계 배지가 늘 하나씩 나타나요.'],
   ['v2.78','‘경기 종료’를 누르면 남은 과목 수를 알려주고 한 번 더 물어봐요.'],
   ['v2.77','‘경기 종료’ 버튼을 오늘 화면 위에 두고, 못 끝낸 과목에 OUT을 붙여요. ‘경기 재개’로 오늘 경기를 다시 열거나, 부모 확인 번호로 어제 경기를 수정할 수 있어요.'],
   ['v2.76','타이머를 안 켠 대기 화면 맨 위에도 ‘오늘 순공’과 ‘누적(전체 기간)’ 시간을 보여줘요.'],
