@@ -1648,7 +1648,8 @@ function renderToday(c){
   var endBar='';
   if(!inf.rain&&y.n>0){
     if(!ro){
-      if(!inf.fin&&n>0)endBar='<div class="gbar"><button type="button" class="btn2 end" data-act="endday">⚾ 경기 종료</button></div>';
+      if(!inf.fin&&n>0&&S.endAsk)endBar='<div class="gbar"><div class="gpin"><b>'+(total-n)+'과목이 남았어요.</b> 정말 경기를 끝낼까요? 못 한 과목은 OUT이 돼요.<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn2 end" data-act="endyes">종료 · OUT 처리</button><button type="button" class="btn2" data-act="endno">더 할래요</button></div></div></div>';
+      else if(!inf.fin&&n>0)endBar='<div class="gbar"><button type="button" class="btn2 end" data-act="endday">⚾ 경기 종료</button></div>';
       else if(m.e&&n<total)endBar='<div class="gbar"><button type="button" class="btn2" data-act="reopen">↩ 경기 재개</button></div>';
     }else if(S.vo===-1){
       if(edV)endBar='<div class="gbar"><button type="button" class="btn2 end" data-act="vend">⚾ 경기 종료 (수정 끝)</button></div>';
@@ -1723,8 +1724,10 @@ function todayClick(e){
     if(S.sound)fx('ck');render();return;
   }
   if(a==='mood'){var v=+b.dataset.v,mm=S.meta[c.tk]||{};setMeta(c.tk,{d:mm.d===v?0:v});render();return}
-  if(a==='endday'){
-    setMeta(c.tk,{e:1});
+  if(a==='endday'){S.endAsk=true;render();return}
+  if(a==='endno'){S.endAsk=false;render();return}
+  if(a==='endyes'){
+    S.endAsk=false;setMeta(c.tk,{e:1});
     var inf=dayInfo(c.now,c);
     S.toast='⚾ 경기 종료! 오늘 타율 '+avg(inf.y.h,inf.y.ab);
     clearTimeout(toastT);toastT=setTimeout(function(){S.toast='';render()},6000);
@@ -2340,9 +2343,10 @@ function logClick(e){
   }
 }
 
-var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:277};
+var APP={name:'설호 학습 플래너',maker:'재용',date:'2026-12-10',ver:278};
 function VS(n){n=+n||0;return 'v'+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')}
 var UPD_LOG=[
+  ['v2.78','‘경기 종료’를 누르면 남은 과목 수를 알려주고 한 번 더 물어봐요.'],
   ['v2.77','‘경기 종료’ 버튼을 오늘 화면 위에 두고, 못 끝낸 과목에 OUT을 붙여요. ‘경기 재개’로 오늘 경기를 다시 열거나, 부모 확인 번호로 어제 경기를 수정할 수 있어요.'],
   ['v2.76','타이머를 안 켠 대기 화면 맨 위에도 ‘오늘 순공’과 ‘누적(전체 기간)’ 시간을 보여줘요.'],
   ['v2.75','브라우저가 저장공간이 모자랄 때 앱 기록을 자동으로 지우지 않도록 보관을 요청해요. (기록 탭 > 백업·복원에서 상태 확인)'],
